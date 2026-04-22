@@ -1,0 +1,169 @@
+<?xml version="1.0"?>
+<robot name="traffic_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       Robot URDF matching the SDF definition in traffic_world.sdf.
+       Used by robot_state_publisher to broadcast TF frames to RViz2.
+       ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- ── Dummy root link (KDL requires root to have no inertia) ──────── -->
+  <link name="base_footprint"/>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ── Base Link (chassis) ───────────────────────────────────────────── -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="0.45 0.30 0.12"/>
+      </geometry>
+      <material name="chassis_blue">
+        <color rgba="0.05 0.10 0.80 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.45 0.30 0.12"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="8.0"/>
+      <inertia ixx="0.085" ixy="0" ixz="0" iyy="0.085" iyz="0" izz="0.155"/>
+    </inertial>
+  </link>
+
+  <!-- Camera mount block (visual only) -->
+  <link name="camera_mount">
+    <visual>
+      <geometry>
+        <box size="0.07 0.07 0.07"/>
+      </geometry>
+      <material name="mount_dark">
+        <color rgba="0.1 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="camera_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_mount"/>
+    <origin xyz="0.20 0 0.07" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Camera optical frame -->
+  <link name="camera_link"/>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.225 0 0.10" rpy="0 -0.15 0"/>
+  </joint>
+
+  <!-- ── Left Wheel ────────────────────────────────────────────────────── -->
+  <link name="left_wheel">
+    <visual>
+      <geometry>
+        <cylinder radius="0.10" length="0.05"/>
+      </geometry>
+      <material name="wheel_dark">
+        <color rgba="0.1 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.10" length="0.05"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.5"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.002"/>
+    </inertial>
+  </link>
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel"/>
+    <origin xyz="0.0 0.18 -0.04" rpy="1.5708 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- ── Right Wheel ───────────────────────────────────────────────────── -->
+  <link name="right_wheel">
+    <visual>
+      <geometry>
+        <cylinder radius="0.10" length="0.05"/>
+      </geometry>
+      <material name="wheel_dark">
+        <color rgba="0.1 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.10" length="0.05"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.5"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.002"/>
+    </inertial>
+  </link>
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel"/>
+    <origin xyz="0.0 -0.18 -0.04" rpy="1.5708 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- ── Front Caster ──────────────────────────────────────────────────── -->
+  <link name="caster_front">
+    <visual>
+      <geometry>
+        <sphere radius="0.04"/>
+      </geometry>
+      <material name="caster_gray">
+        <color rgba="0.4 0.4 0.4 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <sphere radius="0.04"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+  <joint name="caster_front_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_front"/>
+    <origin xyz="0.18 0 -0.09" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ── Back Caster ───────────────────────────────────────────────────── -->
+  <link name="caster_back">
+    <visual>
+      <geometry>
+        <sphere radius="0.04"/>
+      </geometry>
+      <material name="caster_gray">
+        <color rgba="0.4 0.4 0.4 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <sphere radius="0.04"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+  <joint name="caster_back_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_back"/>
+    <origin xyz="-0.18 0 -0.09" rpy="0 0 0"/>
+  </joint>
+
+</robot>

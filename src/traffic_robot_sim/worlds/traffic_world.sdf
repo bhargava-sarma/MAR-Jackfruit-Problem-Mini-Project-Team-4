@@ -1,0 +1,624 @@
+<?xml version="1.0" ?>
+<!--
+  Traffic World for Gazebo Harmonic (ROS2 Jazzy)
+  Contains: road, buildings, trees, traffic signs, differential-drive robot with camera
+-->
+<sdf version="1.9">
+<world name="traffic_world">
+
+  <!-- ── System plugins ──────────────────────────────────────────────────── -->
+  <plugin filename="gz-sim-physics-system"
+          name="gz::sim::systems::Physics"/>
+  <plugin filename="gz-sim-user-commands-system"
+          name="gz::sim::systems::UserCommands"/>
+  <plugin filename="gz-sim-scene-broadcaster-system"
+          name="gz::sim::systems::SceneBroadcaster"/>
+  <!-- Sensors plugin removed: ogre2 renderer crashes on NVIDIA hybrid GPUs.
+       Camera images are provided by sim_camera_node.py instead. -->
+  <plugin filename="gz-sim-imu-system"
+          name="gz::sim::systems::Imu"/>
+
+  <!-- ── Physics ─────────────────────────────────────────────────────────── -->
+  <physics name="default_physics" type="ode">
+    <max_step_size>0.004</max_step_size>
+    <real_time_factor>1.0</real_time_factor>
+    <real_time_update_rate>250</real_time_update_rate>
+  </physics>
+
+  <!-- ── Lighting ────────────────────────────────────────────────────────── -->
+  <light name="sun" type="directional">
+    <pose>0 0 20 0 0 0</pose>
+    <cast_shadows>true</cast_shadows>
+    <diffuse>0.9 0.9 0.9 1</diffuse>
+    <specular>0.3 0.3 0.3 1</specular>
+    <direction>-0.4 0.1 -0.9</direction>
+    <attenuation>
+      <range>1000</range><constant>0.9</constant>
+      <linear>0.01</linear><quadratic>0.001</quadratic>
+    </attenuation>
+  </light>
+
+  <light name="ambient_fill" type="directional">
+    <pose>0 0 20 0 0 0</pose>
+    <cast_shadows>false</cast_shadows>
+    <diffuse>0.4 0.4 0.5 1</diffuse>
+    <specular>0.0 0.0 0.0 1</specular>
+    <direction>0.4 -0.1 -0.9</direction>
+  </light>
+
+  <!-- ── Sky ─────────────────────────────────────────────────────────────── -->
+  <sky>
+    <time>10</time>
+    <clouds><speed>8</speed><mean_size>0.5</mean_size></clouds>
+  </sky>
+
+  <!-- ── Ground (grass) ──────────────────────────────────────────────────── -->
+  <model name="ground_grass">
+    <static>true</static>
+    <link name="link">
+      <collision name="col">
+        <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+        <material>
+          <ambient>0.18 0.38 0.10 1</ambient>
+          <diffuse>0.22 0.45 0.12 1</diffuse>
+          <specular>0.02 0.04 0.01 1</specular>
+        </material>
+      </visual>
+    </link>
+  </model>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       ROAD  (40 m long, 7 m wide, centred at origin, running along X-axis)
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <model name="road_surface">
+    <static>true</static>
+    <pose>0 0 0.006 0 0 0</pose>
+    <link name="link">
+      <collision name="col">
+        <geometry><box><size>44 7 0.01</size></box></geometry>
+        <surface><friction><ode><mu>0.9</mu><mu2>0.9</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><box><size>44 7 0.01</size></box></geometry>
+        <material>
+          <ambient>0.25 0.25 0.25 1</ambient>
+          <diffuse>0.28 0.28 0.28 1</diffuse>
+        </material>
+      </visual>
+    </link>
+  </model>
+
+  <!-- Road centre dashed line -->
+  <model name="dash1"><static>true</static><pose>-16 0 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>4 0.12 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.2 1</ambient><diffuse>0.95 0.95 0.2 1</diffuse></material></visual></link></model>
+  <model name="dash2"><static>true</static><pose>-8  0 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>4 0.12 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.2 1</ambient><diffuse>0.95 0.95 0.2 1</diffuse></material></visual></link></model>
+  <model name="dash3"><static>true</static><pose> 0  0 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>4 0.12 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.2 1</ambient><diffuse>0.95 0.95 0.2 1</diffuse></material></visual></link></model>
+  <model name="dash4"><static>true</static><pose> 8  0 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>4 0.12 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.2 1</ambient><diffuse>0.95 0.95 0.2 1</diffuse></material></visual></link></model>
+  <model name="dash5"><static>true</static><pose>16  0 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>4 0.12 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.2 1</ambient><diffuse>0.95 0.95 0.2 1</diffuse></material></visual></link></model>
+
+  <!-- Road edge white lines -->
+  <model name="edge_left"><static>true</static><pose>0 3.3 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>44 0.15 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual></link></model>
+  <model name="edge_right"><static>true</static><pose>0 -3.3 0.014 0 0 0</pose>
+    <link name="l"><visual name="v"><geometry><box><size>44 0.15 0.002</size></box></geometry>
+    <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual></link></model>
+
+  <!-- Pavement / kerb strips -->
+  <model name="kerb_left"><static>true</static><pose>0 4.0 0.01 0 0 0</pose>
+    <link name="l">
+      <collision name="col"><geometry><box><size>44 1 0.02</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>44 1 0.02</size></box></geometry>
+      <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material></visual>
+    </link></model>
+  <model name="kerb_right"><static>true</static><pose>0 -4.0 0.01 0 0 0</pose>
+    <link name="l">
+      <collision name="col"><geometry><box><size>44 1 0.02</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>44 1 0.02</size></box></geometry>
+      <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material></visual>
+    </link></model>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       BUILDINGS  (static boxes, left and right of road)
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- LEFT SIDE (y > 0) -->
+  <model name="bldg_L1"><static>true</static><pose>-18 10 4 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>7 6 8</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>7 6 8</size></box></geometry>
+      <material><ambient>0.78 0.58 0.38 1</ambient><diffuse>0.78 0.58 0.38 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="bldg_L2"><static>true</static><pose>-6 12 6.5 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>8 7 13</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>8 7 13</size></box></geometry>
+      <material><ambient>0.55 0.55 0.70 1</ambient><diffuse>0.55 0.55 0.70 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="bldg_L3"><static>true</static><pose>7 10 5 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>6 5 10</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>6 5 10</size></box></geometry>
+      <material><ambient>0.90 0.76 0.52 1</ambient><diffuse>0.90 0.76 0.52 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="bldg_L4"><static>true</static><pose>18 11 3.5 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>5 6 7</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>5 6 7</size></box></geometry>
+      <material><ambient>0.60 0.75 0.60 1</ambient><diffuse>0.60 0.75 0.60 1</diffuse></material></visual>
+    </link></model>
+
+  <!-- RIGHT SIDE (y < 0) -->
+  <model name="bldg_R1"><static>true</static><pose>-18 -10 5 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>7 6 10</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>7 6 10</size></box></geometry>
+      <material><ambient>0.50 0.60 0.80 1</ambient><diffuse>0.50 0.60 0.80 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="bldg_R2"><static>true</static><pose>-4 -11 7 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>6 5 14</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>6 5 14</size></box></geometry>
+      <material><ambient>0.70 0.50 0.50 1</ambient><diffuse>0.70 0.50 0.50 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="bldg_R3"><static>true</static><pose>9 -12 4 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>5 4 8</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>5 4 8</size></box></geometry>
+      <material><ambient>0.65 0.80 0.65 1</ambient><diffuse>0.65 0.80 0.65 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="bldg_R4"><static>true</static><pose>19 -10 6 0 0 0</pose>
+    <link name="l">
+      <collision name="c"><geometry><box><size>6 6 12</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>6 6 12</size></box></geometry>
+      <material><ambient>0.82 0.70 0.80 1</ambient><diffuse>0.82 0.70 0.80 1</diffuse></material></visual>
+    </link></model>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       TREES  (brown trunk cylinder + green foliage sphere)
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Tree macro (trunk + foliage merged as two visuals in one link) -->
+  <model name="tree1"><static>true</static><pose>-20 6 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 1 0 0 0</pose>
+        <geometry><cylinder><radius>0.18</radius><length>2.0</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 2.8 0 0 0</pose>
+        <geometry><sphere><radius>1.0</radius></sphere></geometry>
+        <material><ambient>0.10 0.50 0.10 1</ambient><diffuse>0.12 0.55 0.12 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree2"><static>true</static><pose>-12 6.5 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 1.2 0 0 0</pose>
+        <geometry><cylinder><radius>0.20</radius><length>2.4</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 3.3 0 0 0</pose>
+        <geometry><sphere><radius>1.2</radius></sphere></geometry>
+        <material><ambient>0.10 0.48 0.10 1</ambient><diffuse>0.12 0.52 0.12 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree3"><static>true</static><pose>2 7 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.15</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 2.5 0 0 0</pose>
+        <geometry><sphere><radius>0.9</radius></sphere></geometry>
+        <material><ambient>0.08 0.52 0.08 1</ambient><diffuse>0.10 0.58 0.10 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree4"><static>true</static><pose>13 6 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 1.1 0 0 0</pose>
+        <geometry><cylinder><radius>0.17</radius><length>2.2</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 3.0 0 0 0</pose>
+        <geometry><sphere><radius>1.1</radius></sphere></geometry>
+        <material><ambient>0.12 0.50 0.08 1</ambient><diffuse>0.14 0.55 0.10 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree5"><static>true</static><pose>-15 -6.5 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 1.0 0 0 0</pose>
+        <geometry><cylinder><radius>0.16</radius><length>2.0</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 2.7 0 0 0</pose>
+        <geometry><sphere><radius>1.0</radius></sphere></geometry>
+        <material><ambient>0.09 0.55 0.09 1</ambient><diffuse>0.11 0.60 0.11 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree6"><static>true</static><pose>-3 -7 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 1.1 0 0 0</pose>
+        <geometry><cylinder><radius>0.18</radius><length>2.2</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 3.1 0 0 0</pose>
+        <geometry><sphere><radius>1.1</radius></sphere></geometry>
+        <material><ambient>0.10 0.52 0.08 1</ambient><diffuse>0.12 0.56 0.10 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree7"><static>true</static><pose>10 -7.5 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 0.85 0 0 0</pose>
+        <geometry><cylinder><radius>0.15</radius><length>1.7</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 2.4 0 0 0</pose>
+        <geometry><sphere><radius>0.95</radius></sphere></geometry>
+        <material><ambient>0.10 0.50 0.10 1</ambient><diffuse>0.12 0.55 0.12 1</diffuse></material></visual>
+    </link></model>
+
+  <model name="tree8"><static>true</static><pose>20 -6 0 0 0 0</pose>
+    <link name="l">
+      <visual name="trunk"><pose>0 0 1.2 0 0 0</pose>
+        <geometry><cylinder><radius>0.19</radius><length>2.4</length></cylinder></geometry>
+        <material><ambient>0.35 0.20 0.05 1</ambient><diffuse>0.35 0.20 0.05 1</diffuse></material></visual>
+      <visual name="leaves"><pose>0 0 3.4 0 0 0</pose>
+        <geometry><sphere><radius>1.15</radius></sphere></geometry>
+        <material><ambient>0.09 0.53 0.09 1</ambient><diffuse>0.11 0.57 0.11 1</diffuse></material></visual>
+    </link></model>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       TRAFFIC SIGNS  (pole + colored board)
+       Signs are on the LEFT side of the road (y≈4.7) as robot drives +X
+       Colours match GTSRB approximate visual identity
+       ═══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- Helper macro: pole = brown cylinder -->
+
+  <!-- 1. STOP SIGN  (class 14) – red octagonal board -->
+  <model name="sign_stop">
+    <static>true</static>
+    <pose>-14 3.0 0 0 0 0</pose>
+    <link name="l">
+      <!-- Pole -->
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <!-- Board (red) -->
+      <visual name="board"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.60 0.05 0.60</size></box></geometry>
+        <material><ambient>0.85 0.05 0.05 1</ambient><diffuse>0.85 0.05 0.05 1</diffuse></material>
+      </visual>
+      <!-- White border ring -->
+      <visual name="border"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.70 0.04 0.70</size></box></geometry>
+        <material><ambient>0.90 0.90 0.90 1</ambient><diffuse>0.90 0.90 0.90 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 2. SPEED LIMIT 30  (class 1) – white board, red circle border -->
+  <model name="sign_speed30">
+    <static>true</static>
+    <pose>-6 3.0 0 0 0 0</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <!-- White background disk (approximated as box) -->
+      <visual name="white_bg"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.60 0.04 0.60</size></box></geometry>
+        <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+      </visual>
+      <!-- Red outer ring -->
+      <visual name="red_ring"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.72 0.03 0.72</size></box></geometry>
+        <material><ambient>0.85 0.05 0.05 1</ambient><diffuse>0.85 0.05 0.05 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 3. YIELD  (class 13) – red inverted triangle / red board -->
+  <model name="sign_yield">
+    <static>true</static>
+    <pose>2 3.0 0 0 0 0</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <visual name="board"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.65 0.04 0.55</size></box></geometry>
+        <material><ambient>0.88 0.06 0.06 1</ambient><diffuse>0.88 0.06 0.06 1</diffuse></material>
+      </visual>
+      <!-- White inner (yield inner triangle approx) -->
+      <visual name="inner"><pose>0 0 1.86 0 0 0</pose>
+        <geometry><box><size>0.48 0.03 0.38</size></box></geometry>
+        <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 4. PRIORITY ROAD  (class 12) – yellow diamond -->
+  <model name="sign_priority">
+    <static>true</static>
+    <pose>10 3.0 0 0 0 0</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <!-- Yellow diamond (rotated 45°) -->
+      <visual name="board"><pose>0 0 1.85 0 0 0.785</pose>
+        <geometry><box><size>0.50 0.04 0.50</size></box></geometry>
+        <material><ambient>0.95 0.80 0.05 1</ambient><diffuse>0.95 0.80 0.05 1</diffuse></material>
+      </visual>
+      <!-- White inner diamond -->
+      <visual name="inner"><pose>0 0 1.86 0 0 0.785</pose>
+        <geometry><box><size>0.30 0.03 0.30</size></box></geometry>
+        <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 5. TURN RIGHT AHEAD  (class 33) – blue square with arrow hint -->
+  <model name="sign_turn_right">
+    <static>true</static>
+    <pose>18 3.0 0 0 0 0</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <visual name="board"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.60 0.04 0.60</size></box></geometry>
+        <material><ambient>0.05 0.10 0.80 1</ambient><diffuse>0.05 0.10 0.80 1</diffuse></material>
+      </visual>
+      <!-- White arrow stub (centre) -->
+      <visual name="arrow"><pose>0.05 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.25 0.03 0.12</size></box></geometry>
+        <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 6. NO ENTRY  (class 17) – red circle with white bar -->
+  <model name="sign_no_entry">
+    <static>true</static>
+    <pose>-20 -3.0 0 0 0 3.14159</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <visual name="red_circle"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.65 0.04 0.65</size></box></geometry>
+        <material><ambient>0.85 0.05 0.05 1</ambient><diffuse>0.85 0.05 0.05 1</diffuse></material>
+      </visual>
+      <visual name="white_bar"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.50 0.03 0.15</size></box></geometry>
+        <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 7. SPEED LIMIT 50  (class 2) -->
+  <model name="sign_speed50">
+    <static>true</static>
+    <pose>5 -3.0 0 0 0 3.14159</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <visual name="white_bg"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.60 0.04 0.60</size></box></geometry>
+        <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material>
+      </visual>
+      <visual name="red_ring"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.72 0.03 0.72</size></box></geometry>
+        <material><ambient>0.85 0.05 0.05 1</ambient><diffuse>0.85 0.05 0.05 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- 8. GENERAL CAUTION  (class 18) – red triangle -->
+  <model name="sign_caution">
+    <static>true</static>
+    <pose>16 -3.0 0 0 0 3.14159</pose>
+    <link name="l">
+      <visual name="pole"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+        <material><ambient>0.4 0.3 0.2 1</ambient><diffuse>0.4 0.3 0.2 1</diffuse></material>
+      </visual>
+      <visual name="red_triangle"><pose>0 0 1.85 0 0 0</pose>
+        <geometry><box><size>0.70 0.04 0.62</size></box></geometry>
+        <material><ambient>0.88 0.06 0.06 1</ambient><diffuse>0.88 0.06 0.06 1</diffuse></material>
+      </visual>
+      <visual name="yellow_inner"><pose>0 0 1.86 0 0 0</pose>
+        <geometry><box><size>0.52 0.03 0.45</size></box></geometry>
+        <material><ambient>0.95 0.85 0.05 1</ambient><diffuse>0.95 0.85 0.05 1</diffuse></material>
+      </visual>
+      <collision name="c"><pose>0 0 0.9 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>1.8</length></cylinder></geometry>
+      </collision>
+    </link>
+  </model>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       ROBOT  – Differential Drive with RGB Camera
+       Starts at west end of road facing east (+X)
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <model name="traffic_robot">
+    <pose>-20.5 0 0.12 0 0 0</pose>
+
+    <!-- ── Chassis ─────────────────────────────────────────────────────── -->
+    <link name="base_link">
+      <inertial>
+        <mass>8.0</mass>
+        <inertia>
+          <ixx>0.085</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.085</iyy><iyz>0</iyz><izz>0.155</izz>
+        </inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><box><size>0.45 0.30 0.12</size></box></geometry>
+        <surface><friction><ode><mu>0.5</mu><mu2>0.5</mu2></ode></friction></surface>
+      </collision>
+      <visual name="body">
+        <geometry><box><size>0.45 0.30 0.12</size></box></geometry>
+        <material><ambient>0.05 0.10 0.80 1</ambient><diffuse>0.05 0.10 0.80 1</diffuse></material>
+      </visual>
+      <!-- Camera mount block (visual only – actual camera is sim_camera_node.py) -->
+      <visual name="cam_mount">
+        <pose>0.20 0 0.07 0 0 0</pose>
+        <geometry><box><size>0.07 0.07 0.07</size></box></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ── Left Wheel ──────────────────────────────────────────────────── -->
+    <link name="left_wheel">
+      <pose>0.0 0.18 -0.04 1.5708 0 0</pose>
+      <inertial>
+        <mass>0.5</mass>
+        <inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.001</iyy><iyz>0</iyz><izz>0.002</izz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><cylinder><radius>0.10</radius><length>0.05</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.5</mu><mu2>0.5</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.10</radius><length>0.05</length></cylinder></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ── Right Wheel ─────────────────────────────────────────────────── -->
+    <link name="right_wheel">
+      <pose>0.0 -0.18 -0.04 1.5708 0 0</pose>
+      <inertial>
+        <mass>0.5</mass>
+        <inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.001</iyy><iyz>0</iyz><izz>0.002</izz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><cylinder><radius>0.10</radius><length>0.05</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.5</mu><mu2>0.5</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.10</radius><length>0.05</length></cylinder></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ── Caster (front) ──────────────────────────────────────────────── -->
+    <link name="caster_front">
+      <pose>0.18 0 -0.09 0 0 0</pose>
+      <inertial><mass>0.1</mass>
+        <inertia><ixx>0.0001</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.0001</iyy><iyz>0</iyz><izz>0.0001</izz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><sphere><radius>0.04</radius></sphere></geometry>
+        <surface><friction><ode><mu>0.01</mu><mu2>0.01</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><sphere><radius>0.04</radius></sphere></geometry>
+        <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ── Caster (back) ───────────────────────────────────────────────── -->
+    <link name="caster_back">
+      <pose>-0.18 0 -0.09 0 0 0</pose>
+      <inertial><mass>0.1</mass>
+        <inertia><ixx>0.0001</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.0001</iyy><iyz>0</iyz><izz>0.0001</izz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><sphere><radius>0.04</radius></sphere></geometry>
+        <surface><friction><ode><mu>0.01</mu><mu2>0.01</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><sphere><radius>0.04</radius></sphere></geometry>
+        <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ── Joints ──────────────────────────────────────────────────────── -->
+    <joint name="left_wheel_joint" type="revolute">
+      <parent>base_link</parent><child>left_wheel</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis>
+    </joint>
+
+    <joint name="right_wheel_joint" type="revolute">
+      <parent>base_link</parent><child>right_wheel</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis>
+    </joint>
+
+    <joint name="caster_front_joint" type="ball">
+      <parent>base_link</parent><child>caster_front</child>
+    </joint>
+
+    <joint name="caster_back_joint" type="ball">
+      <parent>base_link</parent><child>caster_back</child>
+    </joint>
+
+    <!-- ── Differential Drive Plugin ──────────────────────────────────── -->
+    <plugin filename="gz-sim-diff-drive-system"
+            name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>0.36</wheel_separation>
+      <wheel_radius>0.10</wheel_radius>
+      <odom_publish_frequency>20</odom_publish_frequency>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+      <max_angular_acceleration>2.0</max_angular_acceleration>
+    </plugin>
+
+    <!-- ── Joint State Publisher ───────────────────────────────────────── -->
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher"/>
+
+  </model>
+
+</world>
+</sdf>
